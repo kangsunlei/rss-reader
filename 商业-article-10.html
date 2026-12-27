@@ -4,7 +4,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Next.js 15 App Router 性能调优：Partial Prerendering 原理与 Route Groups 嵌套策略</title>
+        <title>我们怎样听见黑洞相撞？LIGO 讲清楚</title>
         <style>
             body {
                 padding: 12px;
@@ -15,20 +15,20 @@
         </style>
     </head>
     <body>
-        <h2>Next.js 15 App Router 性能调优：Partial Prerendering 原理与 Route Groups 嵌套策略</h2>
-        <p>12/26/2026, 2:13:46 AM</p>
+        <h2>我们怎样听见黑洞相撞？LIGO 讲清楚</h2>
+        <p>12/26/2026, 10:44:59 AM</p>
         <p><div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 100%; margin: 0px auto; color: rgb(30, 41, 59); padding: 20px 0px;">
         <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📌</span> 一句话摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">文章系统阐述 Next.js 15 App Router 的 Partial Prerendering 原理、性能优势与常见误区，并提供嵌套路由结构的最佳实践。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">Zoharly 用 2015 年的黑洞合并事件解释 LIGO 如何用激光干涉读出极小的臂长变化，并用双台站对照区分引力波与局部震动。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📝</span> 详细摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">文章深入分析 Next.js 15 App Router 的 Partial Prerendering（PPR）机制，阐述其通过构建阶段生成静态 HTML 外壳并流式补充动态组件的工作原理，指出在实际业务中 TTFB 显著下降但 Lighthouse FCP 未必同步提升。文中列举常见误区，如强制全局静态、过细 Route Group 导致布局重渲染、缓存策略冲突以及错误边界中断流式传输，并提供详细的落地检查清单与推荐嵌套路由结构，帮助团队在保持静态优势的同时提升整体性能与可维护性。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">2015 年 9 月 14 日，LIGO 的两台探测器先后记录到一次黑洞合并产生的引力波。Zoharly 从时空被拉伸和压缩讲起，解释 L 形干涉仪如何将一束激光分成两束，两束光分别在四公里长的真空臂内往返。引力波改变两臂的相对长度后，原本相消的激光会在探测器上产生光信号。镜面悬挂和主动隔振用于降低地面噪声，相距约三千公里的台站则提供到达时间对照。黑洞绕转加快时，信号的频率和强度一起上升，听起来像一声短促的「啾」。视频还用 2017 年中子星合并说明，联合望远镜和引力波探测器可以追踪同一个事件。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
@@ -36,17 +36,17 @@
             </h3>
             <ol style="margin: 0; padding-left: 20px; color: #334155">
                 <li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">Partial Prerendering 通过生成静态 HTML 外壳并流式补充动态组件，显著降低 TTFB 但不一定提升 Lighthouse FCP。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 该机制把构建阶段的静态化与运行时的流式水合解耦，使首屏请求直接返回已有 HTML，避免全量 SSR 的阻塞。</span>
+                        <strong style="color: #1a365d">微小距离变化可以用光干涉读出</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 引力波让两条四公里长的臂发生相对长度变化。原本在探测端相消的两束激光错开，形成可测量的光信号。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">常见误区包括在深层子路由强制全局静态、过细的 Route Group 导致布局组件重复 fetch、以及错误边界未能捕获流式异常而中断流式传输。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 这些做法会使 PPR 优势被布局重渲染或流中断抵消，降低实际性能收益。</span>
+                        <strong style="color: #1a365d">镜面隔振和跨台站对照各有作用</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 多级摆和主动隔振抑制地面震动；相距约三千公里的汉福德和利文斯顿台站则依据到达时间差识别共同信号，给源位置提供线索。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">缓存策略冲突是主要风险：在 Server Component 上使用 `cache: "force-cache"` 与 PPR 的构建期缓存竞争，可能导致旧静态壳与新数据错误拼接。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 需要统一缓存生命周期认知，避免在 CDN 与构建阶段产生不一致的数据。</span>
+                        <strong style="color: #1a365d">频率和幅度的变化反映并合过程</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 两个黑洞在合并前越绕越快，信号的音调和强度随之上升；新黑洞随后短暂振荡并趋于稳定。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">路由结构的嵌套划分决定代码分割粒度：过度细分会生成大量微 Chunk，增加下载与水合开销，建议以业务域划分外层布局、内层按功能或租户隔离，保持静态与动态区域清晰。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 合理的嵌套策略能让 PPR 精准划定边界，提升 TTI 与整体体验。</span>
+                        <strong style="color: #1a365d">中子星并合可以由不同仪器联合追踪</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 2017 年，LIGO 和室女座探测器记录到引力波，望远镜也观测到伽马射线闪光和千新星。</span>
                     </li>
             </ol>
         </div>
@@ -55,7 +55,7 @@
                 <span style="color: #d97706; margin-right: 8px">💬</span> 文章金句
             </h3>
             <ul style="margin: 0; padding-left: 20px; list-style-type: none; color: #334155">
-                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">PPR 的核心机制其实很直白：构建阶段会尽可能把能静态化的页面生成纯 HTML 文件并提前部署到 CDN。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">把 next.config.js 里的开关打开只是第一步，工程落地时最容易让性能掉链子的地方在于缓存策略的冲突和数据获取模式的错位。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">如果上游接口返回 5xx 且没有正确抛出 `notFound()` 或定制错误 UI，流式管道会直接切断，页面回退到纯 CSR 状态，失去静态化红利。</li>
+                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">这种弯曲，就是我们感受到的引力。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">真正的引力波以光速传播，十毫秒内就会先后抵达两地，本地震动却不会。</li>
             </ul>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
@@ -63,31 +63,31 @@
                 <span style="color: #d97706; margin-right: 8px">📊</span> 文章信息
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; background-color: rgb(255, 255, 255);">
-                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">80</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">fudengji.cn</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">fudengji.cn</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">分类：</span><span style="color: #334155; font-weight: 500">商业科技</span></div>
+                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">84</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">Zoharly</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">Zoharly</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">分类：</span><span style="color: #334155; font-weight: 500">生活文化</span></div>
 <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">语言：</span><span style="color: #334155; font-weight: 500">中文</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">9 分钟</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">2204</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">6 分钟</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">1426</span></div>
             </div>
             
                 <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0; background-color: rgb(255, 255, 255);">
                     <span style="color: #64748b; font-size: 14px;">标签：</span>
                     <span style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
-                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">商业与创业</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">性能优化</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">前端与 Web</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">系统设计</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">云原生 / DevOps</span>
+                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">生活与文化</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">天文学</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">视频</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">引力波探测</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">LIGO</span>
                     </span>
                 </div>
             
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d; text-align: center;">
-        <a href="https://bestblogs.dev/article/9d1a356462?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
-            阅读完整文章
+        <a href="https://www.bestblogs.dev/video/28f4355087?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
+            播放完整视频
         </a>
     </div>
     </div></p>
-        <a href="https://bestblogs.dev/article/9d1a356462?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
-        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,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" alt="QR Code" />
+        <a href="https://www.bestblogs.dev/video/28f4355087?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
+        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANQAAADUCAYAAADk3g0YAAAAAklEQVR4AewaftIAAApvSURBVO3BQY7gRpIAQXei/v9l3z7GKQGCWS1pNszsD9ZaVzysta55WGtd87DWuuZhrXXNw1rrmoe11jUPa61rHtZa1zysta55WGtd87DWuuZhrXXNw1rrmoe11jUPa61rfvhI5W+qeENlqphUpooTlS8qJpWTikllqjhRmSomld9UcaIyVUwqf1PFFw9rrWse1lrXPKy1rvnhsoqbVN5QmSreUDmpmFTeUJkqJpVJZao4UZkqTipOVE4qJpUTlanijYqbVG56WGtd87DWuuZhrXXND79M5Y2KLyomlZOKN1ROKk5UJpWTihOVqWJS+aJiUjmp+JtU3qj4TQ9rrWse1lrXPKy1rvnhf4zKGypvVEwqJypvVLxRcVPFpDJVTCpTxRsqU8V/2cNa65qHtdY1D2uta374H1NxojJVTCpTxRsqJxWTyqTymypOVN6oOFH5/+RhrXXNw1rrmoe11jU//LKK36QyVUwqU8VJxaTyRsWJyknFGypTxaRyonJScaJyUvGbKv5NHtZa1zysta55WGtd88NlKv8lKlPFScWkcqIyVUwqJypTxW+qmFSmipOKSWWqmFSmihOVf7OHtdY1D2utax7WWtf88FHFP6liUpkq3lA5UXmjYlJ5o+INlaliUpkqJpUTlaniN1X8lzysta55WGtd87DWusb+4AOVqeJEZaqYVE4qJpWp4guVk4oTlZOKSeXfpOILlaniROWkYlKZKv5NHtZa1zysta55WGtdY3/wgcpvqphUpoo3VE4qfpPKScWkMlXcpDJV/JNUpooTlaliUpkqJpWp4ouHtdY1D2utax7WWtf88FHFicpJxYnKVHGiMlWcVEwq/ySVN1SmihOVE5WTihOVLyreqJhUpoq/6WGtdc3DWuuah7XWNT98pHKTylQxqUwVU8UbKlPFicpU8TepTBWTylQxVbyhcqIyVUwqU8WkMqmcVJxUnKj8poe11jUPa61rHtZa1/zwUcWkclIxqZyoTBUnKm9UTCpTxRsqJxUnKl9UTConFTepnKicVEwqk8obFVPFb3pYa13zsNa65mGtdY39wQcqJxWTylQxqUwVk8pU8YbKVDGpnFScqNxUMalMFZPKFxUnKlPFpPJGxRcqX1Tc9LDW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" alt="QR Code" />
         <a href="index.html#?category=3">返回目录</a>
     </body>
     <script>
