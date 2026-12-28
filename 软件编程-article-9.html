@@ -4,7 +4,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>运动控制进入新阶段：从单机调试走向系统协同</title>
+        <title>一次讲清楚本地大模型的引擎是什么、怎么用、怎么选，附实测对比｜Strata / Splash / oMLX / llama.cpp</title>
         <style>
             body {
                 padding: 12px;
@@ -15,20 +15,20 @@
         </style>
     </head>
     <body>
-        <h2>运动控制进入新阶段：从单机调试走向系统协同</h2>
-        <p>12/25/2026, 11:42:43 PM</p>
+        <h2>一次讲清楚本地大模型的引擎是什么、怎么用、怎么选，附实测对比｜Strata / Splash / oMLX / llama.cpp</h2>
+        <p>12/27/2026, 10:15:00 AM</p>
         <p><div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 100%; margin: 0px auto; color: rgb(30, 41, 59); padding: 20px 0px;">
         <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📌</span> 一句话摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">文章阐述运动控制从单机调试向系统协同演进，强调多轴同步、链路匹配和参数版本化对提升产线稳定性的重要作用。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">马克在 64 GB 的 M5 Max Mac Studio 和 32 GB 的 M1 Pro MacBook Pro 上比较五种本地推理引擎，展示同一模型版本更换引擎后的吞吐增益，以及内存吃紧时的任务失败。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📝</span> 详细摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">文章从自动化产线的运动控制出发，指出传统单台设备的定位精度和响应速度已不足以满足复杂生产需求。随着设备复杂度提升，运动控制正从单机参数调试转向连接机械结构、电气系统与上层生产调度的协同能力。文章首先从单轴精度转向多轴协同，说明同步性能、插补能力和轨迹规划成为关键设计重点；其次分析控制器、驱动、总线和机械传动四个环节的匹配关系，指出单点性能突出不等于系统表现良好；最后提出在方案阶段明确运动控制边界、建立版本管理，使产线从“让设备动起来”转向“让产线稳下来”，强调链路匹配和长期可维护性是智能制造的实际落地方式。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">马克用 OpenCode 向本地运行的 Qwen4-35B-A3B 发出四个生成任务，比较 llama.cpp、LM Studio MLX、Splash、oMLX 和 Strata。他先区分模型文件、推理引擎与调用工具，再演示如何安装与切换引擎，并用草稿模型预先生成候选、主模型批量验证来解释 Splash 的提速原理。在 64 GB 的 M5 Max Mac Studio 上，同一 MLX 版本搭配 Splash 的四任务平均输出吞吐为 283 token/s，默认 MLX 引擎为 62 token/s。在 32 GB 的 M1 Pro MacBook Pro 上，默认 MLX 引擎因内存不足无法运行，未测有芯片限制的 Splash；oMLX 四项中三项中途退出，llama.cpp 搭配 GGUF 与 Strata Compact 均约 31 token/s。这组测量适用于所用设备、模型版本和设置，输出吞吐还需与任务是否完成、生成量及总用时一起看。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
@@ -36,17 +36,17 @@
             </h3>
             <ol style="margin: 0; padding-left: 20px; color: #334155">
                 <li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">运动控制正从单台设备的参数调试向系统级协同能力转变</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 随着产线复杂度提升，单轴精度已无法决定整体节拍，需关注多轴同步、轨迹规划和与上层调度的集成</span>
+                        <strong style="color: #1a365d">先根据模型格式和硬件筛选引擎</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> LM Studio 默认用 llama.cpp 加载 GGUF、用 LM Studio MLX 加载 MLX；oMLX 只加载 MLX，Splash 在教程中支持两种格式，官方要求至少 M3。Strata 有自己的桌面应用和模型格式，也支持部分 GGUF。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">控制器、驱动、总线和机械传动的链路匹配决定系统表现</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 各环节的性能叠加影响协同质量，包括循环周期、轴数扩展、功率匹配、实时性抖动和机械刚性等因素</span>
+                        <strong style="color: #1a365d">Splash 用小模型起草，主模型验证</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 演示为 Qwen4-35B-A3B 下载对应的 DFlash2 草稿模型。小模型先快速预测多个候选 token，主模型一起验证，减少逐个计算的步骤。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">离线仿真与参数预整定可减少现场调试的停机时间</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 提前验证控制逻辑有助于降低现场试跑的成本和风险</span>
+                        <strong style="color: #1a365d">同一硬件、同一模型版本能更直接地比较</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 在 64 GB M5 Max Mac Studio 上，同一 MLX 版本的平均吞吐从默认引擎的 62 token/s 升到 Splash 的 283 token/s。同一 GGUF 版本用 llama.cpp 与 Splash 分别是 89 和 216 token/s。Strata 测的是自己的 Ultra 版本。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">运动控制参数的版本管理提升设备一致性与维护效率</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 统一文档化管理可避免交付、维护和复制过程中参数不一致导致的难以复现问题</span>
+                        <strong style="color: #1a365d">内存紧张时还要比较任务完成情况</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 32 GB M1 Pro 上，默认 MLX 引擎无法载入测试版本，oMLX 虽然录得 44 token/s，却在四个任务中退出三次。llama.cpp 的 GGUF 版本和 Strata Compact 都录得约 31 token/s。</span>
                     </li>
             </ol>
         </div>
@@ -55,7 +55,7 @@
                 <span style="color: #d97706; margin-right: 8px">💬</span> 文章金句
             </h3>
             <ul style="margin: 0; padding-left: 20px; list-style-type: none; color: #334155">
-                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">运动控制的价值正在从"让设备动起来"转向"让产线稳下来"</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">运动控制故障往往不是单一部件失效，而是多个环节的偏差叠加</li>
+                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">模型没变，光是换了一个引擎，速度就到了原来的四倍多</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">每秒写的 token 越多，任务完成就越快？</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">光是加载模型就差不多用满了</li>
             </ul>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
@@ -63,31 +63,32 @@
                 <span style="color: #d97706; margin-right: 8px">📊</span> 文章信息
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; background-color: rgb(255, 255, 255);">
-                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">81</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">联基会</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">探店达人</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">分类：</span><span style="color: #334155; font-weight: 500">软件编程</span></div>
+                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">90</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">精选文章：</span><span style="color: #334155; font-weight: 500">是</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">马克的技术工作坊</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">马克的技术工作坊</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">分类：</span><span style="color: #334155; font-weight: 500">人工智能</span></div>
 <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">语言：</span><span style="color: #334155; font-weight: 500">中文</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">4 分钟</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">991</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">38 分钟</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">9434</span></div>
             </div>
             
                 <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0; background-color: rgb(255, 255, 255);">
                     <span style="color: #64748b; font-size: 14px;">标签：</span>
                     <span style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
-                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">编程与工程</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">系统设计</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">性能优化</span>
+                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">AI 与智能应用</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">Apple 芯片</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">大语言模型 (LLM)</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">C++</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">LLM 推理优化</span>
                     </span>
                 </div>
             
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d; text-align: center;">
-        <a href="https://www.bestblogs.dev/article/67ba3d937a?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
-            阅读完整文章
+        <a href="https://www.bestblogs.dev/video/ca76d6529?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
+            播放完整视频
         </a>
     </div>
     </div></p>
-        <a href="https://www.bestblogs.dev/article/67ba3d937a?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
-        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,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" alt="QR Code" />
+        <a href="https://www.bestblogs.dev/video/ca76d6529?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
+        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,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" alt="QR Code" />
         <a href="index.html#?category=1">返回目录</a>
     </body>
     <script>
