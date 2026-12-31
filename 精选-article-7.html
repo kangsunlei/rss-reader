@@ -4,7 +4,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>UltraCache：高性能 KV Cache 架构实践</title>
+        <title>一文讲透 Agent 成本优化：输出砍掉 44%，账单为何几乎没动？</title>
         <style>
             body {
                 padding: 12px;
@@ -15,20 +15,20 @@
         </style>
     </head>
     <body>
-        <h2>UltraCache：高性能 KV Cache 架构实践</h2>
-        <p>12/29/2026, 9:57:00 AM</p>
+        <h2>一文讲透 Agent 成本优化：输出砍掉 44%，账单为何几乎没动？</h2>
+        <p>12/30/2026, 12:45:00 AM</p>
         <p><div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 100%; margin: 0px auto; color: rgb(30, 41, 59); padding: 20px 0px;">
         <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📌</span> 一句话摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">UltraCache 将共享 KV 缓存部署在推理机上，按网络域自动组池，在并发 4、输入 32K 且目标复用 31K 的问答测试中，内存组请求吞吐达到无缓存复用基线的 4.45 倍。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">本文系统梳理了 Agent 成本优化的四个维度（模型输入、调用次数、输出与计费），分析了 RAG、提示词压缩、语义缓存、模型路由等方法及其在 Agent 场景中的应用，以及社区工具和实际使用的策略。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📝</span> 详细摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">UltraCache 为 SGLang HiCache 和 vLLM 提供随推理实例扩缩容的共享 KV 缓存。Master 管理成员，客户端按一致性哈希定位对象，直接访问维护本地索引的节点。内存承接常用 KV，本地 SSD 可在原机恢复，WFS 冷备可跨节点读取已备份且仍有效的数据。HiCache 的单机聚合接口读写吞吐分别达到 122.89 和 157.78 GiB/s。GLM-5.3 长文档问答测试在并发 4、输入 32K、目标复用 31K 时，内存组的端到端时延中位数从 19.471 秒降至 4.096 秒。线上 WFS 前后对照的整体命中率增加 24.04 个百分点，其中 UltraCache 各层的复用占比增加 2.58 个百分点。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">本文从 Agent 成本优化的四个维度入手：模型输入、模型调用次数、模型输出和模型计费。首先介绍了早期的几种优化方法，包括 RAG、提示词压缩、语义缓存和模型路由。随后分析了 Agent 场景下，模型和执行框架如何通过按需加载工具说明、程序化工具调用、摘要压缩、子代理等方式减少输入和调用次数。文章还讨论了模型输出的控制点，如输出长度限制、推理档位、结构化输出和工具接口设计。最后重点阐述了缓存命中对成本的显著影响，以及如何通过稳定前缀、有效期内复用等方式提高缓存命中率。文章还评估了社区工具 RTK、Caveman 和 TokenEconomizer 的作用与局限，并归纳了在现成产品和自建 Agent 场景下的具体优化策略。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
@@ -36,20 +36,17 @@
             </h3>
             <ol style="margin: 0; padding-left: 20px; color: #334155">
                 <li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">共享缓存随推理实例部署并按 RDMA 网络域分池</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 同一 App ID 可按平台集群和资源标签自动分成多个池。Master 管成员，客户端用一致性哈希直接定位维护本地索引的节点，KV 数据不经 Master。模型和布局兼容性由命名空间隔离。</span>
+                        <strong style="color: #1a365d">Agent 成本优化的四个维度</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 本文将成本优化拆解为模型输入、调用次数、输出和计费四个方向，分别对应不同的技术手段和实践策略。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">读路径只取可连续复用的前缀，并可减少 RDMA 读中的复制</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 客户端按节点批量探测，从首个缺失页开始重算。满足注册句柄和传输条件时，服务端可分段发送，客户端直接接收至引擎指定的内存页。</span>
+                        <strong style="color: #1a365d">缓存命中对成本的显著影响</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 通过分析实际案例，文章指出前缀缓存命中后，输入费用可降低约 90%，因此提高缓存命中率是降低 Agent 成本的关键。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">接口吞吐和端到端问答收益来自两类测试</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> HiCache 的 8 进程、每进程 8 线程、每批 256 页配置中，聚合读写达到 122.89 和 157.78 GiB/s，批写 P99 为 1.18 秒。GLM-5.3 的单并发 32K 输入测试中，内存组复用 16K 与 31K 时的首 Token 加速比分别为 1.34 和 8.58 倍。</span>
+                        <strong style="color: #1a365d">社区工具的作用与局限</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> RTK、Caveman 和 TokenEconomizer 分别针对输入、输出和调用次数，但其成熟度和适用边界有限，需谨慎使用。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">按故障类型选择冷备回读、旧路由回读或重算</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 暂时断连只在本地隔离；节点退出后，接手节点可从 WFS 取回兼容且仍有效的副本。纯扩容时，已有客户端仅在新节点明确未命中且旧环和请求仍有效时回读原节点。</span>
-                    </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">线上命中率需要拆开引擎本地缓存与 UltraCache 的贡献</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 两段各 5 小时的线上观测中，开启 WFS 前后整体命中率为 72.48% 和 96.52%。引擎本地缓存贡献增加 21.46 个百分点，UltraCache 各层合计增加 2.58 个百分点，且未开启 WFS 时节点更替频繁。</span>
+                        <strong style="color: #1a365d">实际使用的优化策略</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 文章归纳了在现成产品和自建 Agent 场景下的具体做法，如只带必要资料、稳定前缀、结构化参数、局部替换和批处理等。</span>
                     </li>
             </ol>
         </div>
@@ -58,7 +55,7 @@
                 <span style="color: #d97706; margin-right: 8px">💬</span> 文章金句
             </h3>
             <ul style="margin: 0; padding-left: 20px; list-style-type: none; color: #334155">
-                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">跨实例复用 KV 的前提是内容一致、布局兼容。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">哈希环定位节点，批量探测确定可复用的连续前缀。</li>
+                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">把提示词写短，是 LLM 成本优化最熟悉的起点。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">缓存命中后，服务端复用上次算好的 KV 缓存，新增部分仍按普通输入算，答案仍要重新生成；它拿回的不是旧答案，所以和语义缓存不同。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">以 2026 年 12 月 DeepSeek V4.1-Flash-1214 闲时价为例，每百万 token 普通输入 1 元，缓存读取 0.02 元，输出 4 元。</li>
             </ul>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
@@ -66,32 +63,32 @@
                 <span style="color: #d97706; margin-right: 8px">📊</span> 文章信息
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; background-color: rgb(255, 255, 255);">
-                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">92</span></div>
+                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">90</span></div>
 <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">精选文章：</span><span style="color: #334155; font-weight: 500">是</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">腾讯技术工程</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">腾讯技术工程</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">分类：</span><span style="color: #334155; font-weight: 500">人工智能</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">腾讯云开发者</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">腾讯云开发者</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">分类：</span><span style="color: #334155; font-weight: 500">软件编程</span></div>
 <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">语言：</span><span style="color: #334155; font-weight: 500">中文</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">30 分钟</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">7435</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">40 分钟</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">9778</span></div>
             </div>
             
                 <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0; background-color: rgb(255, 255, 255);">
                     <span style="color: #64748b; font-size: 14px;">标签：</span>
                     <span style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
-                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">AI 与智能应用</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">KV Cache优化</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">LLM 推理优化</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">分布式系统</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">系统设计</span>
+                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">编程与工程</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">RAG / 检索增强</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">模型路由</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">AI Agent</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">Token 经济学</span>
                     </span>
                 </div>
             
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d; text-align: center;">
-        <a href="https://www.bestblogs.dev/article/67f9d2cb3b?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
+        <a href="https://www.bestblogs.dev/article/58bc4dbcd8?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
             阅读完整文章
         </a>
     </div>
     </div></p>
-        <a href="https://www.bestblogs.dev/article/67f9d2cb3b?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
-        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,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" alt="QR Code" />
+        <a href="https://www.bestblogs.dev/article/58bc4dbcd8?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
+        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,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" alt="QR Code" />
         <a href="index.html#?category=0">返回目录</a>
     </body>
     <script>
