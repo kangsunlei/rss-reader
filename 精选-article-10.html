@@ -4,7 +4,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>AI Coding 全生命周期的企业级 FDE 工程实践</title>
+        <title>从黑盒到可观测：DataWorks DataAgent 的可观测能力建设</title>
         <style>
             body {
                 padding: 12px;
@@ -15,20 +15,20 @@
         </style>
     </head>
     <body>
-        <h2>AI Coding 全生命周期的企业级 FDE 工程实践</h2>
-        <p>12/29/2026, 6:18:19 PM</p>
+        <h2>从黑盒到可观测：DataWorks DataAgent 的可观测能力建设</h2>
+        <p>12/30/2026, 10:00:00 AM</p>
         <p><div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 100%; margin: 0px auto; color: rgb(30, 41, 59); padding: 20px 0px;">
         <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📌</span> 一句话摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">一支两人团队用规格驱动开发交付 IPO 合规对标平台，把需求评审、变更追溯和分层验证写进 AI 编程流程，正式联调前发现了 13 个接口问题。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">本文介绍 DataWorks DataAgent 如何基于 OpenTelemetry 构建可观测能力，通过 trace、log、metric 三类信号拆解复杂的 AI Agent 运行链路，实现慢请求定位、跨系统责任对齐和成本归因。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
                 <span style="color: #d97706; margin-right: 8px">📝</span> 详细摘要
             </h3>
-            <p style="margin: 0; line-height: 1.8; color: #334155">阿里云 AI Agent Handbook 收录的这份脱敏复盘，记录了两人团队用 AI 构建 IPO 符合性对标平台的过程。AI 曾把监管条件中的 OR 理解成 AND，也曾在修改代码时误删核心页签。团队将需求、设计和任务设为三道评审关卡，用可追溯编号串联需求到验收，变更先更新需求基线，再同步设计、代码和测试。编码前人工审核改动计划，联调前逐一核查接口文档与实现，测试报告单列缺口和未覆盖项。项目记录了 120 条用户故事、88.3% 的代码实现率和 13 个联调前发现的接口问题。正式需求签署和性能参数仍待确认。作者建议在规则密集、追溯要求高的功能中试行这套做法。</p>
+            <p style="margin: 0; line-height: 1.8; color: #334155">DataWorks DataAgent 从单一数据助手演进为跨控制台、IDE、BFF、模型网关、MCP 与数据服务的 AI Agent，运行链路复杂度大幅提升。作者团队基于 OpenTelemetry 构建可观测能力，将一次交互拆解为 trace、log、metric 三类信号。通过两层 trace 结构（企业级链路与 runtime 链路），结合 W3C Trace Context 的 traceparent 实现跨系统串接。文章详细阐述了慢请求排查方法，将耗时拆分为 request_setup_ms、ttft_ms、sampling_ms、retry_total_delay_ms 等维度，并区分 tool.execution 与 tool.blocked_on_user 两种卡顿原因。此外，文章阐述了 subagent 的边界管理、与 OpenTelemetry GenAI semantic conventions 的对齐策略，以及在企业级场景下的隐私、成本与数据合规边界设计。</p>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
             <h3 style="font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif; color: rgb(26, 54, 93); margin: 0px 0px 12px 0px; font-size: 1.2em; display: flex; align-items: center;">
@@ -36,20 +36,20 @@
             </h3>
             <ol style="margin: 0; padding-left: 20px; color: #334155">
                 <li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">监管规则要逐项保留出处和条件组合。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> AI 把北交所一项条件的 OR 误当作 AND，会改变判定结果。团队将指标、阈值、条件组和原文页码写入受控附录，未经签认的参数留白。</span>
+                        <strong style="color: #1a365d">DataAgent 的可观测能力通过 trace、log、metric 三类信号拆解复杂运行链路</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 文章通过实际案例说明，trace 能精确定位慢请求来源，将 120 秒的总耗时拆解为模型请求 19.4 秒、工具执行 1.2 秒、第二次模型请求 99.1 秒，从而避免盲目优化工具或授权流程。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">业务决议先改需求基线，再同步下游产物。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 从加权评分改为二元达标判定，仅详细设计就涉及约 25 处引用。团队先全库定位，再更新需求、设计、接口、原型和测试映射。</span>
+                        <strong style="color: #1a365d">两层 trace 结构实现企业级链路与 runtime 链路的跨系统串接</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 外层包含 dataagent.task、bff、model_gateway、mcp、lsp 等企业级入口；内层包含 interaction、llm_request、tool、hook、subagent 等 runtime 细节。通过 W3C Trace Context 的 traceparent 实现 span 跨进程传递，便于跨团队、跨租户问题定位。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">把影响范围和完成标准写进每个编码任务。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 任务注明关联需求、设计决策、影响文件和验证方式。一次核心页签误删后，团队要求人工预审代码改动计划，并用已验证的模板固定工程骨架。</span>
+                        <strong style="color: #1a365d">细粒度拆分 LLM 请求和工具调用的耗时维度</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 将模型请求拆分为 request_setup_ms、ttft_ms、sampling_ms、retry_total_delay_ms 等指标；工具调用区分为 blocked_on_user（等待授权）和 execution（实际执行），帮助判断优化方向。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">测试报告分别记录文档核验、系统实测和未覆盖项。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 团队在验收标准确定后并行生成测试用例，请领域专家核验业务样本，并在联调前静态核查全部接口，发现 13 个接口有字段缺失或折叠问题。</span>
+                        <strong style="color: #1a365d">观测数据通过 resourceAttributes 实现按工作空间、入口、任务类型等维度切分</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 文章指出工作空间、入口、任务类型、数据源、租户等维度对排障和成本归因的重要性，建议在配置中显式声明 workspace.id、entry.type、task.type、tenant.id、cost_center 等字段。</span>
                     </li><li style="margin: 12px 0; line-height: 1.8;">
-                        <strong style="color: #1a365d">重规格流程最适合规则密集且要求可追溯的任务。</strong>
-                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 作者建议一次性脚本和探索性原型采用更轻的流程。重视觉还原的指标大屏由人先确定样式，AI 负责数据接口联调。</span>
+                        <strong style="color: #1a365d">隐私与成本边界通过配置项实现可控</strong>
+                        <span style="color: #64748b; display: block; margin-top: 6px; padding-left: 20px; border-left: 2px solid #e2e8f0"> 通过 logPrompts、includeSensitiveSpanAttributes、metrics.includeSessionId 等配置项控制数据合规边界，防止 prompt、工具输入输出等敏感信息进入 telemetry 链路。</span>
                     </li>
             </ol>
         </div>
@@ -58,7 +58,7 @@
                 <span style="color: #d97706; margin-right: 8px">💬</span> 文章金句
             </h3>
             <ul style="margin: 0; padding-left: 20px; list-style-type: none; color: #334155">
-                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">当产出的边际成本趋近于零，质量的边际成本反而成了主要矛盾。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">AI 负责产出与自检，人负责决策与守门。</li>
+                <li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">这就是可观测能力最直接的价值：它不是告诉我们"慢了"，而是告诉我们"慢在哪一段"。</li><li style="margin: 12px 0; padding-left: 20px; border-left: 2px solid #e2e8f0; font-style: italic; line-height: 1.8;">trace 的价值就在这里：它不是把日志换一种格式保存，而是把本地 runtime、Agent 平台和下游服务产生的 span 组织成同一个可查询、可视化、可下钻的诊断视图。</li>
             </ul>
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d;">
@@ -66,32 +66,32 @@
                 <span style="color: #d97706; margin-right: 8px">📊</span> 文章信息
             </h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; background-color: rgb(255, 255, 255);">
-                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">90</span></div>
+                <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">AI 初评：</span><span style="color: #334155; font-weight: 500">92</span></div>
 <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">精选文章：</span><span style="color: #334155; font-weight: 500">是</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">github.com</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">github.com</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">来源：</span><span style="color: #334155; font-weight: 500">阿里技术</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">作者：</span><span style="color: #334155; font-weight: 500">阿里技术</span></div>
 <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">分类：</span><span style="color: #334155; font-weight: 500">人工智能</span></div>
 <div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">语言：</span><span style="color: #334155; font-weight: 500">中文</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">63 分钟</span></div>
-<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">15670</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">阅读时间：</span><span style="color: #334155; font-weight: 500">29 分钟</span></div>
+<div style="padding: 10px; background: rgb(254, 253, 251); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); background-color: rgb(255, 255, 255);"><span style="color: #64748b; font-size: 14px; margin-right: 8px">字数：</span><span style="color: #334155; font-weight: 500">7237</span></div>
             </div>
             
                 <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0; background-color: rgb(255, 255, 255);">
                     <span style="color: #64748b; font-size: 14px;">标签：</span>
                     <span style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
-                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">AI 与智能应用</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">AI 编程</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">前沿驻场工程</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">测试与质量</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">Spec Coding</span>
+                        <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">AI 与智能应用</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">可观测性</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">AI Agent</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">模型网关</span>, <span style="background-color: #d97706; color: white; padding: 4px 12px; border-radius: 9999px; font-size: 12px;">开发者工具</span>
                     </span>
                 </div>
             
         </div>
 <div style="margin: 30px 0px; padding: 20px; background-color: rgb(255, 255, 255); border-radius: 8px; border-left: 4px solid #1a365d; text-align: center;">
-        <a href="https://www.bestblogs.dev/article/1aad943285?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
+        <a href="https://www.bestblogs.dev/article/08cb2b4414?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=resources&amp;entry=rss_article_item" style="display: inline-block; padding: 12px 24px; background-color: #d97706; color: white; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 500; transition: background-color 0.2s;" target="_blank" rel="noopener noreferrer">
             阅读完整文章
         </a>
     </div>
     </div></p>
-        <a href="https://www.bestblogs.dev/article/1aad943285?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
-        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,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" alt="QR Code" />
+        <a href="https://www.bestblogs.dev/article/08cb2b4414?utm_source=rss&utm_medium=feed&utm_campaign=resources&entry=rss_article_item">阅读原文</a>
+        <img width="400px" style="margin-left: -40px; display: block" src="data:image/png;base64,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" alt="QR Code" />
         <a href="index.html#?category=0">返回目录</a>
     </body>
     <script>
